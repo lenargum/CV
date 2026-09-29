@@ -37,22 +37,22 @@ export const experiences: ExperienceItem[] = [
 			},
 		},
 		icon: '/CV/icons/meridian.svg',
-		company: '[Meridian AI Fund](https://meridian-ai-fund.com/)',
+		company: 'Meridian AI Fund',
 		location: {
 			en: "Saint Lucia, Remote",
 			ru: "Сент-Люсия, Удалённо"
 		},
 		date_start: new Date(2026, 6, 1), // July 1, 2026
-		date_end: null,                   // Present
+		date_end: new Date(2026, 9, 1),   // October 1, 2026
 		intro: {
 			base: {
-				en: "AI-fund investment platform — a public product taking real on-chain crypto payments. Owned it across frontend, backend, infrastructure, and analytics.",
-				ru: "Инвестиционная платформа AI-фонда — публичный продукт с приёмом реальных крипто-платежей on-chain. Вёл фронтенд, бэкенд, инфраструктуру и аналитику."
+				en: "AI-fund investment platform — a public product that took real on-chain crypto payments. Owned it across frontend, backend, infrastructure, and analytics.",
+				ru: "Инвестиционная платформа AI-фонда — публичный продукт, который принимал реальные крипто-платежи on-chain. Вёл фронтенд, бэкенд, инфраструктуру и аналитику."
 			},
 			profiles: {
 				react: {
-					en: "AI-fund investment platform. Built the frontend of a live product — an admin back-office, a country-aware investment flow, auto-updating clients, and full localization.",
-					ru: "Инвестиционная платформа AI-фонда. Делал фронтенд живого продукта — админ-панель, инвестиционный флоу с лимитами по странам, само-обновляющиеся клиенты и полную локализацию."
+					en: "AI-fund investment platform. Built the frontend of a product that ran in production — an admin back-office, a country-aware investment flow, auto-updating clients, and full localization.",
+					ru: "Инвестиционная платформа AI-фонда. Делал фронтенд продукта, который работал в проде, — админ-панель, инвестиционный флоу с лимитами по странам, само-обновляющиеся клиенты и полную локализацию."
 				},
 			},
 		},
