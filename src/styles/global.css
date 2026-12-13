@@ -1556,7 +1556,7 @@ body.lava-mode .cv-lava:focus { opacity: 1; }
       border-radius: 2px;
     }
 
-    &:not(.lava-mode):has(:is(a[href], button:enabled, [role="button"], label[for], input[type="checkbox"], .cv-experience-stack > article[data-reading-block]:not([data-current])):hover):not(:has(:is(:disabled, [aria-disabled="true"]):hover)) #cv-cursor:not([data-selecting])::before {
+    &:not(.lava-mode) #cv-cursor[data-action]:not([data-selecting])::before {
       border-radius: 50%;
       width: var(--cursor-action-size);
       height: var(--cursor-action-size);
