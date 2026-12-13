@@ -287,7 +287,7 @@ export default function SectionHeading({ title, meta, pickerLabel, filtered, fil
       </div>
       {count > 0 && <nav className="cv-reading-meter" aria-label={pickerLabel ?? title}
         onPointerLeave={() => setPreview(null)} onBlur={() => setPreview(null)}>
-        <div className="cv-reading-axis">
+        <div className="cv-reading-axis" style={{ '--reading-target-width': `${count * 44}px` } as CSSProperties}>
         <div className="cv-reading-rail" data-filtered={filtered ? true : undefined}>
         {gap > 0 && <span aria-hidden="true" className="cv-reading-gap" style={{ flexGrow: gap }} />}
         {stops.map((stop, index) => (

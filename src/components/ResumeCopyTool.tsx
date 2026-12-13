@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { composeCv } from '../lib/composeCv';
 import { buildCopyBlocks } from '../lib/resumeCopy';
 import type { LangType, ProfileType } from '../lib/types';
-import { withBasePath } from '../lib/utils';
 
-const PROFILE_OPTIONS: ProfileType[] = ['react', 'vue', 'fullstack'];
+const PROFILE_OPTIONS: ProfileType[] = ['all', 'react', 'vue', 'fullstack'];
 const LANG_OPTIONS: LangType[] = ['en', 'ru'];
 
 async function writeToClipboard(text: string): Promise<boolean> {
@@ -12,19 +11,20 @@ async function writeToClipboard(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
+    const trigger = document.activeElement;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(textarea);
     try {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.setAttribute('readonly', 'true');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
       textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return ok;
+      return document.execCommand('copy');
     } catch {
       return false;
+    } finally {
+      textarea.remove();
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
     }
   }
 }
@@ -70,6 +70,21 @@ export default function ResumeCopyTool({
   const [stackAsText, setStackAsText] = useState(false);
   const [copyStatusById, setCopyStatusById] = useState<Record<string, CopyStatus>>({});
 
+  const [queryReady, setQueryReady] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const [manualCopy, setManualCopy] = useState<{ label: string; text: string } | null>(null);
+  const recoveryDialog = useRef<HTMLDialogElement>(null);
+  const recoveryText = useRef<HTMLTextAreaElement>(null);
+  const copyAttempt = useRef(0);
+
+  useEffect(() => {
+    if (manualCopy) {
+      recoveryDialog.current?.showModal();
+      recoveryText.current?.focus();
+      recoveryText.current?.select();
+    }
+  }, [manualCopy]);
+
   // Read initial state from query params (?lang=en&profile=react) on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -77,14 +92,19 @@ export default function ResumeCopyTool({
     const profileParam = params.get('profile');
     if (langParam && LANG_OPTIONS.includes(langParam as LangType)) setLang(langParam as LangType);
     if (profileParam && PROFILE_OPTIONS.includes(profileParam as ProfileType)) setProfile(profileParam as ProfileType);
+    setQueryReady(true);
   }, []);
 
   // Reflect lang/profile in the URL so a copy-tool URL is shareable
   useEffect(() => {
-    const path = withBasePath('copy/');
-    const params = new URLSearchParams({ lang, profile });
-    window.history.replaceState(null, '', `${path}?${params.toString()}`);
-  }, [lang, profile]);
+    if (!queryReady) return;
+    document.documentElement.lang = lang;
+    document.title = lang === 'ru' ? 'Конструктор резюме' : 'Resume Copy';
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', lang);
+    url.searchParams.set('profile', profile);
+    window.history.replaceState(window.history.state, '', url);
+  }, [lang, profile, queryReady]);
 
   const cv = useMemo(() => composeCv(profile, lang), [profile, lang]);
   const blocks = useMemo(
@@ -205,10 +225,19 @@ export default function ResumeCopyTool({
     [blocks, cv.education, t]
   );
 
-  const handleCopyBlock = async (id: string, text: string) => {
+  const handleCopyBlock = async (id: string, text: string, label: string) => {
+    const attempt = ++copyAttempt.current;
     const ok = await writeToClipboard(text);
-    setCopyStatusById((prev) => ({ ...prev, [id]: ok ? 'ok' : 'error' }));
-    window.setTimeout(() => setCopyStatusById((prev) => ({ ...prev, [id]: 'idle' })), 1400);
+    if (attempt !== copyAttempt.current) return;
+    setCopyStatusById({ [id]: ok ? 'ok' : 'error' });
+    setAnnouncement(ok ? (lang === 'ru' ? 'Скопировано: ' : 'Copied: ') + label : '');
+    if (!ok) {
+      setManualCopy({ label, text });
+      return;
+    }
+    window.setTimeout(() => {
+      if (attempt === copyAttempt.current) setCopyStatusById({});
+    }, 1400);
   };
 
   return (
@@ -222,41 +251,22 @@ export default function ResumeCopyTool({
             pill styles (cv-profile-inline / cv-lang) so it matches every
             other switcher on the site. */}
         <div className="cv-copy-switchers">
-          <div className="cv-profile-inline" role="radiogroup" aria-label="Profile">
-            {(['all', ...PROFILE_OPTIONS] as ProfileType[]).map((p) => {
-              const isActive = profile === p;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  className={`cv-profile-inline__btn custom-link ${isActive ? 'is-active' : ''}`}
-                  onClick={() => setProfile(p)}
-                >
-                  {PROFILE_LABELS[lang][p]}
-                </button>
-              );
-            })}
+          <div className="cv-profile-inline" role="radiogroup" aria-label={lang === 'ru' ? 'Профиль' : 'Profile'}>
+            {PROFILE_OPTIONS.map(p => (
+              <label key={p} className={`cv-profile-inline__btn custom-link ${profile === p ? 'is-active' : ''}`}>
+                <input className="sr-only" type="radio" name="copy-profile" checked={profile === p} onChange={() => setProfile(p)} />
+                {PROFILE_LABELS[lang][p]}
+              </label>
+            ))}
           </div>
 
-          <div className="cv-lang" role="radiogroup" aria-label="Language">
-            {LANG_OPTIONS.map((l) => {
-              const isActive = lang === l;
-              return (
-                <button
-                  key={l}
-                  disabled={isActive}
-                  type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  className={`cv-lang__btn custom-link ${isActive ? 'is-active' : ''}`}
-                  onClick={() => setLang(l)}
-                >
-                  {l === 'en' ? 'EN' : 'РУС'}
-                </button>
-              );
-            })}
+          <div className="cv-lang" role="radiogroup" aria-label={lang === 'ru' ? 'Язык' : 'Language'}>
+            {LANG_OPTIONS.map(l => (
+              <label key={l} className={`cv-lang__btn custom-link ${lang === l ? 'is-active' : ''}`}>
+                <input className="sr-only" type="radio" name="copy-language" checked={lang === l} onChange={() => setLang(l)} />
+                {l === 'en' ? 'EN' : 'РУС'}
+              </label>
+            ))}
           </div>
         </div>
 
@@ -291,14 +301,14 @@ export default function ResumeCopyTool({
             <h2 className="section-title">{t.sections.summary}</h2>
             <button
               type="button"
-              onClick={() => handleCopyBlock(summaryBlock.id, summaryBlock.text)}
+              onClick={() => handleCopyBlock(summaryBlock.id, summaryBlock.text, t.sections.summary)}
               className="cv-copy-btn cv-copy-btn--primary"
             >
               {statusText(summaryCopyStatus, t.copyBlock, lang)}
             </button>
           </div>
           <article className="cv-inset cv-copy-card">
-            <textarea readOnly value={summaryBlock.text} rows={5} className="cv-copy-textarea" />
+            <textarea aria-label={t.sections.summary} readOnly value={summaryBlock.text} rows={5} className="cv-copy-textarea" />
           </article>
         </section>
 
@@ -309,7 +319,7 @@ export default function ResumeCopyTool({
             {stackAsText && (
               <button
                 type="button"
-                onClick={() => handleCopyBlock('key-skills-all', cv.tags.join(', '))}
+                onClick={() => handleCopyBlock('key-skills-all', cv.tags.join(', '), t.sections.keySkills)}
                 className="cv-copy-btn cv-copy-btn--primary"
               >
                 {statusText(copyStatusById['key-skills-all'] ?? 'idle', t.copySkills, lang)}
@@ -326,7 +336,7 @@ export default function ResumeCopyTool({
                     <button
                       key={skillId}
                       type="button"
-                      onClick={() => handleCopyBlock(skillId, skill)}
+                      onClick={() => handleCopyBlock(skillId, skill, skill)}
                       className={`cv-copy-chip ${status === 'ok' ? 'is-copied' : ''}`}
                       title={statusText(status, t.copy, lang)}
                     >
@@ -336,7 +346,7 @@ export default function ResumeCopyTool({
                 })}
               </div>
             ) : (
-              <input readOnly value={cv.tags.join(', ')} className="cv-copy-input" />
+              <input aria-label={t.sections.keySkills} readOnly value={cv.tags.join(', ')} className="cv-copy-input" />
             )}
           </article>
         </section>
@@ -351,11 +361,11 @@ export default function ResumeCopyTool({
                 <div className="cv-copy-meta-grid">
                   {card.metaItems.map(({ key, block }) => (
                     <div key={block.id} className="cv-copy-meta-row">
-                      <label className="cv-copy-meta-label">{t.expMeta[key]}</label>
-                      <input readOnly value={block.text} className="cv-copy-input" />
+                      <label htmlFor={block.id} className="cv-copy-meta-label">{t.expMeta[key]}<span className="sr-only"> — {card.title}</span></label>
+                      <input id={block.id} readOnly value={block.text} className="cv-copy-input" />
                       <button
                         type="button"
-                        onClick={() => handleCopyBlock(block.id, block.text)}
+                        onClick={() => handleCopyBlock(block.id, block.text, `${card.title} — ${t.expMeta[key]}`)}
                         className="cv-copy-btn cv-copy-btn--ghost"
                       >
                         {statusText(copyStatusById[block.id] ?? 'idle', t.copy, lang)}
@@ -369,13 +379,13 @@ export default function ResumeCopyTool({
                     <div className="cv-copy-block__bar">
                       <button
                         type="button"
-                        onClick={() => handleCopyBlock(card.body!.id, card.body!.text)}
+                        onClick={() => handleCopyBlock(card.body!.id, card.body!.text, card.title)}
                         className="cv-copy-btn cv-copy-btn--primary"
                       >
                         {statusText(copyStatusById[card.body.id] ?? 'idle', t.copyBody, lang)}
                       </button>
                     </div>
-                    <textarea readOnly value={card.body.text} rows={10} className="cv-copy-textarea" />
+                    <textarea aria-label={`${card.title} — ${lang === 'ru' ? 'Описание' : 'Description'}`} readOnly value={card.body.text} rows={10} className="cv-copy-textarea" />
                   </div>
                 )}
 
@@ -391,7 +401,7 @@ export default function ResumeCopyTool({
                             <button
                               key={techId}
                               type="button"
-                              onClick={() => handleCopyBlock(techId, tech)}
+                              onClick={() => handleCopyBlock(techId, tech, tech)}
                               className={`cv-copy-chip ${status === 'ok' ? 'is-copied' : ''}`}
                               title={statusText(status, t.copy, lang)}
                             >
@@ -402,10 +412,10 @@ export default function ResumeCopyTool({
                       </div>
                     ) : (
                       <div className="cv-copy-inline">
-                        <input readOnly value={card.stack.join(', ')} className="cv-copy-input" />
+                        <input aria-label={`${card.title} — ${t.techStack}`} readOnly value={card.stack.join(', ')} className="cv-copy-input" />
                         <button
                           type="button"
-                          onClick={() => handleCopyBlock(`${card.id}-stack-all`, card.stack.join(', '))}
+                          onClick={() => handleCopyBlock(`${card.id}-stack-all`, card.stack.join(', '), `${card.title} — ${t.techStack}`)}
                           className="cv-copy-btn cv-copy-btn--primary"
                         >
                           {statusText(copyStatusById[`${card.id}-stack-all`] ?? 'idle', t.copyStack, lang)}
@@ -429,11 +439,11 @@ export default function ResumeCopyTool({
                 <div className="cv-copy-meta-grid">
                   {card.metaItems.map(({ key, block }) => (
                     <div key={block.id} className="cv-copy-meta-row">
-                      <label className="cv-copy-meta-label">{t.eduMeta[key]}</label>
-                      <input readOnly value={block.text} className="cv-copy-input" />
+                      <label htmlFor={block.id} className="cv-copy-meta-label">{t.eduMeta[key]}<span className="sr-only"> — {card.title}</span></label>
+                      <input id={block.id} readOnly value={block.text} className="cv-copy-input" />
                       <button
                         type="button"
-                        onClick={() => handleCopyBlock(block.id, block.text)}
+                        onClick={() => handleCopyBlock(block.id, block.text, `${card.title} — ${t.eduMeta[key]}`)}
                         className="cv-copy-btn cv-copy-btn--ghost"
                       >
                         {statusText(copyStatusById[block.id] ?? 'idle', t.copy, lang)}
@@ -447,13 +457,13 @@ export default function ResumeCopyTool({
                     <div className="cv-copy-block__bar">
                       <button
                         type="button"
-                        onClick={() => handleCopyBlock(card.body!.id, card.body!.text)}
+                        onClick={() => handleCopyBlock(card.body!.id, card.body!.text, card.title)}
                         className="cv-copy-btn cv-copy-btn--primary"
                       >
                         {statusText(copyStatusById[card.body.id] ?? 'idle', t.copyBody, lang)}
                       </button>
                     </div>
-                    <textarea readOnly value={card.body.text} rows={4} className="cv-copy-textarea" />
+                    <textarea aria-label={`${card.title} — ${lang === 'ru' ? 'Описание' : 'Description'}`} readOnly value={card.body.text} rows={4} className="cv-copy-textarea" />
                   </div>
                 )}
 
@@ -469,7 +479,7 @@ export default function ResumeCopyTool({
                             <button
                               key={techId}
                               type="button"
-                              onClick={() => handleCopyBlock(techId, tech)}
+                              onClick={() => handleCopyBlock(techId, tech, tech)}
                               className={`cv-copy-chip ${status === 'ok' ? 'is-copied' : ''}`}
                               title={statusText(status, t.copy, lang)}
                             >
@@ -480,10 +490,10 @@ export default function ResumeCopyTool({
                       </div>
                     ) : (
                       <div className="cv-copy-inline">
-                        <input readOnly value={card.stack.join(', ')} className="cv-copy-input" />
+                        <input aria-label={`${card.title} — ${t.techStack}`} readOnly value={card.stack.join(', ')} className="cv-copy-input" />
                         <button
                           type="button"
-                          onClick={() => handleCopyBlock(`${card.id}-stack-all`, card.stack.join(', '))}
+                          onClick={() => handleCopyBlock(`${card.id}-stack-all`, card.stack.join(', '), `${card.title} — ${t.techStack}`)}
                           className="cv-copy-btn cv-copy-btn--primary"
                         >
                           {statusText(copyStatusById[`${card.id}-stack-all`] ?? 'idle', t.copyStack, lang)}
@@ -512,19 +522,32 @@ export default function ResumeCopyTool({
                   <h2 className="section-title">{title}</h2>
                   <button
                     type="button"
-                    onClick={() => handleCopyBlock(block!.id, block!.text)}
+                    onClick={() => handleCopyBlock(block!.id, block!.text, title)}
                     className="cv-copy-btn cv-copy-btn--primary"
                   >
                     {statusText(status, t.copyBlock, lang)}
                   </button>
                 </div>
                 <article className="cv-inset cv-copy-card">
-                  <textarea readOnly value={block!.text} rows={3} className="cv-copy-textarea" />
+                  <textarea aria-label={title} readOnly value={block!.text} rows={3} className="cv-copy-textarea" />
                 </article>
               </section>
             );
           })}
       </div>
+      <span role="status" className="sr-only">{announcement}</span>
+      {manualCopy && (
+        <dialog ref={recoveryDialog} className="cv-copy-recovery" aria-labelledby="copy-recovery-title"
+          onClose={() => { setManualCopy(null); setCopyStatusById({}); }}>
+          <h2 id="copy-recovery-title">{lang === 'ru' ? 'Скопируй выделенный текст вручную' : 'Copy the selected text manually'}</h2>
+          <p>{lang === 'ru' ? 'Браузер не разрешил запись в буфер обмена.' : 'The browser could not write to the clipboard.'}</p>
+          <label htmlFor="copy-recovery-text">{manualCopy.label}</label>
+          <textarea id="copy-recovery-text" ref={recoveryText} readOnly value={manualCopy.text} className="cv-copy-textarea" />
+          <button type="button" className="cv-copy-btn" onClick={() => recoveryDialog.current?.close()}>
+            {lang === 'ru' ? 'Закрыть' : 'Close'}
+          </button>
+        </dialog>
+      )}
     </article>
   );
 }

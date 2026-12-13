@@ -15,7 +15,6 @@ export default function Achievements({ awards, teaching, nested = false }: Achie
 
   const asTag = nested ? 'div' : 'section';
   const wrapperClass = nested ? '' : 'cv-section';
-  const teachingWrapperClass = nested ? 'print:hidden' : 'cv-section print:hidden';
   const HeadingTag = nested ? 'h3' : 'h2';
   const headingClass = nested ? 'subsection-title' : 'section-title';
 
@@ -36,7 +35,7 @@ export default function Achievements({ awards, teaching, nested = false }: Achie
           ))}
         </ul>
       </Reveal>
-      <Reveal id="cv-teaching" as={asTag} className={teachingWrapperClass} disabled={nested}>
+      <Reveal id="cv-teaching" as={asTag} className={wrapperClass} disabled={nested}>
         {nested ? <HeadingTag className={headingClass}>{t.sections.teaching}</HeadingTag> : <SectionHeading title={t.sections.teaching} />}
         <ul className="list-disc">
           {teaching.map((achievement, index) => (

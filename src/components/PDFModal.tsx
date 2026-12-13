@@ -115,9 +115,6 @@ export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
             </button>
           </div>
         </div>
-        {/* Wrapper scrolls horizontally on small screens so the iframe can
-            render at its native A4 width (~794px) and the user can pan to
-            the side instead of seeing a squashed PDF. */}
         <div className="cv-pdf-modal__frame-wrap">
           <iframe
             ref={iframeRef}

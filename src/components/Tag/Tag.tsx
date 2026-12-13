@@ -44,13 +44,13 @@ const Tag: React.FC<TagProps> = ({ tag, profile = 'all', selected, clearLabel, o
   let bgClass = 'bg-transparent border border-zinc-900';
   let colorClass = 'text-primary';
   if (isCore) { bgClass = 'bg-primary-bg print:border print:border-zinc-900'; colorClass = 'text-text-primary'; }
-  else if (isMobile) { bgClass = 'bg-blue-500'; colorClass = 'text-white'; }
-  else if (isArchitecture) { bgClass = 'bg-orange-500'; colorClass = 'text-white'; }
-  else if (isPrinciples) { bgClass = 'bg-violet-500'; colorClass = 'text-white'; }
+  else if (isMobile) { bgClass = 'bg-blue-500'; colorClass = 'text-black'; }
+  else if (isArchitecture) { bgClass = 'bg-orange-500'; colorClass = 'text-black'; }
+  else if (isPrinciples) { bgClass = 'bg-violet-500'; colorClass = 'text-black'; }
   else if (isProcess) { bgClass = 'bg-zinc-700'; colorClass = 'text-white'; }
   else if (isReactEco) { bgClass = 'bg-[#61DBFB]'; colorClass = 'text-black'; }
-  else if (isVueEco) { bgClass = 'bg-emerald-500'; colorClass = 'text-white'; }
-  else if (isBackend) { bgClass = 'bg-[#00ADD8]'; colorClass = 'text-white'; } // Go blue
+  else if (isVueEco) { bgClass = 'bg-emerald-500'; colorClass = 'text-black'; }
+  else if (isBackend) { bgClass = 'bg-[#00ADD8]'; colorClass = 'text-black'; } // Go blue
   else if (isRendering) { bgClass = 'bg-blue-600'; colorClass = 'text-white'; }
   else if (isFrontendCore) { bgClass = 'bg-primary-bg border border-zinc-900 print:border-none'; colorClass = 'text-text-primary'; }
   else if (isTools) { bgClass = 'bg-slate-500'; colorClass = 'text-white'; }

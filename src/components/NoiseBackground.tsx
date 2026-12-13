@@ -34,6 +34,15 @@ const NoiseBackground: React.FC<NoiseBackgroundProps> = ({ loopSeconds, loopTrav
     const currentScrollOffset = useRef(0);
     const [isReady, setIsReady] = useState(false);
 
+    const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
+    useEffect(() => {
+        const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const sync = () => setReducedMotion(preference.matches);
+        sync();
+        preference.addEventListener('change', sync);
+        return () => preference.removeEventListener('change', sync);
+    }, []);
+
     // Parse RGB strings directly using regex
     const parseRgb = (rgbStr: string) => {
         const matches = rgbStr.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
@@ -49,7 +58,7 @@ const NoiseBackground: React.FC<NoiseBackgroundProps> = ({ loopSeconds, loopTrav
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (!canvas || reducedMotion === null) return;
         let idleId: number | null = null;
         let timeoutId: number | null = null;
 
@@ -83,8 +92,7 @@ const NoiseBackground: React.FC<NoiseBackgroundProps> = ({ loopSeconds, loopTrav
         const dprCap = isCoarsePointer ? 1.5 : Infinity;
 
         // Respect prefers-reduced-motion with a static frame
-        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        if (prefersReducedMotion.matches) {
+        if (reducedMotion) {
             const logicalWidth = window.innerWidth;
             const logicalHeight = window.innerHeight;
             canvas.style.width = logicalWidth + 'px';
@@ -667,7 +675,7 @@ void main(){
             gl.deleteShader(vsh);
             gl.deleteShader(fsh);
         };
-    }, []);
+    }, [reducedMotion, captureMode, loopSeconds, loopTravel]);
 
     const [lavaOn, setLavaOn] = useState<boolean>(false);
 
@@ -684,7 +692,7 @@ void main(){
     }, []);
 
     return (
-        <canvas ref={canvasRef} className={`block fixed left-0 top-0 w-full h-full print:hidden text-noise-primary bg-noise-secondary transition-opacity duration-700 ${isReady ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+        <canvas key={reducedMotion ? 'static' : 'animated'} ref={canvasRef} className={`block fixed left-0 top-0 w-full h-full print:hidden text-noise-primary bg-noise-secondary transition-opacity duration-700 ${isReady ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
     );
 };
 

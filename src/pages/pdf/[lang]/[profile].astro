@@ -114,6 +114,7 @@ const qrTargetUrl = `${SITE_ORIGIN}/${langSegment}${profileSegment}`;
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="robots" content="noindex" />
     <style is:global>
@@ -269,7 +270,16 @@ const qrTargetUrl = `${SITE_ORIGIN}/${langSegment}${profileSegment}`;
       .compact-line a { color: #0a0a0a; }
       .award-sub-inline { font-size: 9pt; color: #888; }
 
+      @media screen and (max-width: 540px) {
+        .page { padding: 12px; margin: 0 auto; overflow-wrap: anywhere; }
+        .header, .exp-head { flex-wrap: wrap; }
+        .exp-meta { flex: 1 0 100%; text-align: left; white-space: normal; }
+        .header__qr img { width: 64px; height: 64px; }
+        .header__left { flex-basis: 100%; }
+        .contact { flex-wrap: wrap; }
+      }
       @media print {
+        h2.section { break-after: avoid; }
         .page { margin: 0; padding: 0; max-width: none; }
         body { background: #ffffff !important; }
       }

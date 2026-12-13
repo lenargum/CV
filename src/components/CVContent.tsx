@@ -155,6 +155,7 @@ export default function CVContent({
         initial={false}
         animate={{ opacity: isContentHidden ? 0 : 1 }}
         transition={{ duration: 0.8, ease: 'easeInOut' }}
+        inert={isContentHidden}
         aria-hidden={isContentHidden}
       >
         <LanguageProvider initialLang={initialLang}>
