@@ -22,10 +22,7 @@ const AvatarSection = memo(({ name }: AvatarSectionProps) => {
         loading="eager"
         decoding="async"
         fetchPriority="high"
-        // Mobile zooms in harder onto the face (scale 1.55 vs desktop 1.18) —
-        // the smaller square would otherwise show too much shoulder/shirt.
-        // transform-origin top-center keeps the head pinned and crops body.
-        className="w-full h-full object-cover object-top scale-[1.55] md:scale-[1.18] origin-top"
+        className="w-full h-full object-cover object-top scale-[1.55] md:scale-[1.42] origin-top"
         onError={(e) => {
           e.currentTarget.style.display = 'none';
           if (e.currentTarget.parentElement) {

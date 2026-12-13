@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../../i18n/useTranslation';
 import SocialIcon from './SocialIcon';
+import { LangSwitcher } from '../QuickLanguageSwitcher';
 import QRCode from './QRCode';
 import type { ProfileType } from '../../lib/types';
 
@@ -22,41 +22,34 @@ interface ContentSectionProps {
 }
 
 const ContentSection = ({ name, title, email, links, profile, profileSwitcher }: ContentSectionProps) => {
-  const { t } = useTranslation();
-  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const { t, currentLang } = useTranslation();
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
+  const russian = currentLang === 'ru';
+  const copyLabel = russian ? 'Скопировать адрес' : 'Copy address';
+  const sendLabel = russian ? 'Отправить письмо' : 'Send email';
 
   const translatedName = t?.personalInfo?.name || name;
 
-  const copyEmailToClipboard = () => {
-    navigator.clipboard.writeText(email)
-      .then(() => {
-        setCopyStatus("copied");
-        setTimeout(() => setCopyStatus(null), 2000);
-      })
-      .catch(() => {
-        setCopyStatus("failed");
-        setTimeout(() => setCopyStatus(null), 2000);
-      });
+  const copyEmailToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('failed');
+    }
   };
 
   return (
-    <div className="flex-1 min-w-0 flex justify-between items-stretch relative print:py-0">
-      <div className="flex flex-col justify-start md:justify-between min-w-0 flex-1 gap-2 md:gap-4">
-        {/* Name + title on the LEFT, profile switcher on the RIGHT, same baseline.
-            Stacks below name on narrow screens (md:flex-row vs flex-col). */}
-        {/* On mobile, reserve a slot on the right (pr-12) so the floating
-            hamburger doesn't overlap the name/title text. */}
-        <div className="flex flex-col-reverse md:flex-row md:items-start md:justify-between gap-2 md:gap-4 pr-12 md:pr-0">
-          {/* Mobile pl-3 visually aligns the name/role text column with the
-              "All" button label inside the profile-switcher pill above (the
-              pill has internal padding, so without this offset the text
-              would sit flush-left while the pill text appears indented). */}
-          <div className="min-w-0 flex-1 pl-2 md:pl-0">
+    <div className="cv-header-content flex-1 min-w-0 flex justify-between items-stretch relative print:py-0">
+      <div className="cv-header-details flex flex-col justify-start md:justify-between min-w-0 flex-1 gap-2 md:gap-2.5">
+        <div className="cv-header-identity">
+          <div className="cv-header-heading min-w-0 flex-1 pl-2 md:pl-0">
             <h1 className="mb-1 md:mb-2 text-xl md:text-4xl font-bold tracking-tight leading-tight">{translatedName}</h1>
             <h2 className="text-text-primary text-sm md:text-xl font-medium opacity-85 mb-0 print:mb-1">{title}</h2>
           </div>
           {profileSwitcher && (
-            <div className="hidden md:block flex-shrink-0 print:hidden self-end md:self-start md:pt-1">
+            <div className="cv-header-switchers hidden print:hidden">
+              <LangSwitcher profile={profile} currentLang={currentLang} />
               {profileSwitcher}
             </div>
           )}
@@ -67,51 +60,29 @@ const ContentSection = ({ name, title, email, links, profile, profileSwitcher }:
             Negative margin pulls the FIRST pill's icon flush with text above
             (text starts at column 0; pill has internal padding). Hover-bg
             slight visual offset is intentional. */}
-        <div className="flex flex-wrap items-center gap-2 print:hidden md:-ml-[10px]">
-          {/* Email pill — wrapped in a relative container so the toast
-              originates from the pill itself (not from the row's left edge).
-              w-fit clamps the wrapper to button width so left-1/2 lands on
-              the actual button center, not a stretched flex-item bbox. */}
-          <div className="relative w-fit">
-            <button
-              type="button"
-              className="cv-social custom-link"
-              onClick={copyEmailToClipboard}
-              aria-label={email}
-            >
-              <SocialIcon type="email" />
-              <span className="hidden md:inline text-sm">{email}</span>
+        <div className="cv-header-contacts flex flex-wrap items-center gap-2 print:hidden md:-ml-[10px]">
+          <button type="button" className="cv-social custom-link cv-email-trigger" popoverTarget="cv-email-options"
+            aria-label={russian ? 'Электронная почта' : 'Email'} aria-haspopup="dialog"
+            onClick={() => setCopyStatus(null)}>
+            <SocialIcon type="email" />
+            <span className="hidden md:inline text-sm">{email}</span>
+          </button>
+          <div id="cv-email-options" className="cv-email-options" popover="auto" role="dialog"
+            aria-label={russian ? 'Электронная почта' : 'Email'}>
+            <code className="select-all md:hidden" title={email}>{email}</code>
+            <button type="button" onClick={copyEmailToClipboard} aria-label={copyLabel}
+              title={copyStatus ? t.clipboard[copyStatus] : copyLabel}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {copyStatus === 'copied' ? <path d="m5 12 4 4 10-10" />
+                  : copyStatus === 'failed' ? <path d="M12 5v9m0 4v1" />
+                  : <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></>}
+              </svg>
             </button>
-            <AnimatePresence>
-              {copyStatus && (
-                <motion.div
-                  /* x:'-50%' must live on the motion prop — Tailwind's
-                     -translate-x-1/2 gets clobbered by the inline transform
-                     motion writes for scale/y, which silently broke centring. */
-                  initial={{ opacity: 0, scale: 0.5, y: -4, x: '-50%' }}
-                  animate={{ opacity: 1, scale: 1,   y: 6,  x: '-50%' }}
-                  exit={{    opacity: 0, scale: 0.5, y: -4, x: '-50%' }}
-                  transition={{ type: "tween", ease: "easeInOut", duration: 0.3 }}
-                  className="absolute top-full left-1/2 z-10 origin-top whitespace-nowrap"
-                >
-                  {/* Toast styled to match the global .cv-tip hover tooltip
-                      (rgba dark surface, no border, same type/padding/radius). */}
-                  <span
-                    className="font-medium"
-                    style={{
-                      font: '500 11px/1 var(--font-sans)',
-                      color: 'var(--fg-primary)',
-                      background: 'rgba(20, 20, 20, 0.92)',
-                      padding: '6px 10px',
-                      borderRadius: '8px',
-                      display: 'inline-block',
-                    }}
-                  >
-                    {t?.clipboard?.[copyStatus as keyof typeof t.clipboard] || copyStatus}
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <a href={`mailto:${email}`} aria-label={sendLabel} title={sendLabel}>
+              <SocialIcon type="email" size={16} />
+            </a>
+            <span role="status" className="sr-only">{copyStatus && t.clipboard[copyStatus]}</span>
           </div>
 
           {links.map((link) => {
@@ -133,6 +104,23 @@ const ContentSection = ({ name, title, email, links, profile, profileSwitcher }:
               </a>
             );
           })}
+          <div className="hidden md:block ml-auto">
+            <button
+              id="cv-pdf-btn"
+              type="button"
+              className="cv-pdf-iconbtn cv-tip"
+              data-tip="PDF"
+              aria-label={currentLang === 'ru' ? 'Открыть PDF' : 'Open PDF'}
+              onClick={() => window.dispatchEvent(new CustomEvent('cv-pdf-open'))}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="12" x2="12" y2="18" />
+                <polyline points="9 15 12 18 15 15" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Print-only contact line */}

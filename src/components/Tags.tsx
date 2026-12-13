@@ -4,15 +4,18 @@ import { TAG_GROUPS, getTagGroups, isTagInSpecificGroup } from '../data/tag-grou
 import type { TagGroupConfig } from '../data/tag-groups';
 import Tag from './Tag/Tag';
 import Reveal from './Reveal';
+import SectionHeading from './SectionHeading';
 import { HIDE_FROM_KEY_SKILLS } from '../data/tags';
 import type { ProfileType } from '../lib/types';
 
 interface TagsProps {
+  filters: string[];
+  selectTag: (tag: string, button: HTMLButtonElement) => void;
   allTags?: string[];
   profile: ProfileType;
 }
 
-export default function Tags({ allTags = [], profile }: TagsProps) {
+export default function Tags({ allTags = [], profile, filters, selectTag }: TagsProps) {
   const { t, currentLang } = useTranslation();
 
   // For non-all profiles: simple flat list
@@ -70,11 +73,11 @@ export default function Tags({ allTags = [], profile }: TagsProps) {
   // === FLAT LAYOUT for react/vue/fullstack ===
   if (!isGroupedLayout) {
     return (
-      <Reveal as="section" className="cv-section">
-        <h2 className="section-title">{t.sections.technologies}</h2>
+      <Reveal as="section" id="cv-skills" className="cv-section">
+        <SectionHeading title={t.sections.technologies} />
         <div className="cv-tag-row">
           {allTags.filter(filterMetaTags).map((tag, index) => (
-            <Tag key={index} tag={tag} profile={profile} />
+            <Tag key={index} tag={tag} profile={profile} selected={filters.includes(tag)} onSelect={selectTag} />
           ))}
         </div>
       </Reveal>
@@ -83,15 +86,15 @@ export default function Tags({ allTags = [], profile }: TagsProps) {
 
   // === GROUPED LAYOUT for 'all' profile — 2-col grid of inset skill-group cards ===
   return (
-    <Reveal as="section" className="cv-section">
-      <h2 className="section-title">{t.sections.technologies}</h2>
+    <Reveal as="section" id="cv-skills" className="cv-section">
+      <SectionHeading title={t.sections.technologies} />
       <div className="cv-skills">
         {categorizedTags.map(({ group, tags }, groupIndex) => (
-          <div key={groupIndex} className="cv-skillgroup">
+          <div key={groupIndex} className="cv-skillgroup" data-sticky-card>
             <div className="cv-skillgroup__name">{getTranslatedGroupName(group)}</div>
             <div className="cv-tag-row">
               {tags.filter(filterMetaTags).map((tag, index) => (
-                <Tag key={index} tag={tag} profile={profile} />
+                <Tag key={index} tag={tag} profile={profile} selected={filters.includes(tag)} onSelect={selectTag} />
               ))}
             </div>
           </div>

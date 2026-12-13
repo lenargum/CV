@@ -1,21 +1,14 @@
-import { motion, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 type RevealTag = 'div' | 'section' | 'article';
 
 interface RevealProps {
+  id?: string;
+  readingBlock?: boolean;
   children: ReactNode;
   /** Which element to render. Keeps DOM semantics identical to the original markup. */
   as?: RevealTag;
   className?: string;
-  /** Stagger position — final delay = delay + index * step. */
-  index?: number;
-  /** Base delay in seconds. */
-  delay?: number;
-  /** Per-item stagger step in seconds. */
-  step?: number;
-  /** Rise distance in px before settling. */
-  y?: number;
   /** How much of the element must be visible before it fires (0..1). */
   amount?: number;
   /** Render the plain element with no animation (e.g. nested/compact layouts). */
@@ -23,7 +16,7 @@ interface RevealProps {
 }
 
 /**
- * Scroll-into-view reveal: content springs up + fades in the first time it
+ * Scroll-into-view reveal: content fades in the first time it
  * enters the viewport (once per mount — re-runs when the CV re-mounts on a
  * profile/language View Transition, which reads as a pleasant re-reveal).
  *
@@ -36,30 +29,39 @@ export default function Reveal({
   children,
   as = 'div',
   className,
-  index = 0,
-  delay = 0,
-  step = 0.07,
-  y = 16,
-  amount = 0.15,
+  amount = 0,
   disabled = false,
+  readingBlock = false,
+  id,
 }: RevealProps) {
-  const reduce = useReducedMotion();
-  const MotionTag = motion[as];
+  const elementRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = elementRef.current;
+    if (!element || disabled || !('IntersectionObserver' in window)) return;
+    const bounds = element.getBoundingClientRect();
+    if (bounds.top < window.innerHeight && bounds.bottom > 0) return;
 
-  if (reduce || disabled) {
-    const Tag = as;
-    return <Tag className={className}>{children}</Tag>;
-  }
+    let animation: Animation | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      animation = element.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 200, easing: 'ease-out' }
+      );
+    }, { threshold: amount });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      animation?.cancel();
+    };
+  }, [amount, disabled]);
 
+  const Tag = as;
   return (
-    <MotionTag
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount, margin: '0px 0px -8% 0px' }}
-      transition={{ type: 'spring', stiffness: 120, damping: 18, delay: delay + index * step }}
-    >
+    <Tag id={id} className={className} data-reading-block={readingBlock || undefined} ref={element => { elementRef.current = element; }}>
       {children}
-    </MotionTag>
+    </Tag>
   );
 }

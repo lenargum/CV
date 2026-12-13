@@ -3,6 +3,7 @@ import type { ProfiledBullet, ProfiledTechnologies, TranslatedText, TranslatedAr
 export type { TranslatedText, TranslatedArray };
 
 export interface EducationItem {
+	id: string;
 	icon?: string;
 	degree: string | TranslatedText;
 	specialization?: string | TranslatedText;
@@ -16,6 +17,7 @@ export interface EducationItem {
 
 export const education: EducationItem[] = [
 	{
+		id: 'education-innopolis',
 		icon: '/CV/icons/iu.jpg',
 		degree: {
 			en: "Bachelor of Computer Science",

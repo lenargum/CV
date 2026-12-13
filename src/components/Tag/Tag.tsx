@@ -6,16 +6,24 @@ import type { ProfileType } from '@/lib/types';
 interface TagProps {
   tag: string;
   profile?: ProfileType;
+  selected?: boolean;
+  clearLabel?: string;
+  onSelect?: (tag: string, button: HTMLButtonElement) => void;
 }
 
-const Tag: React.FC<TagProps> = ({ tag, profile = 'all' }) => {
+const Tag: React.FC<TagProps> = ({ tag, profile = 'all', selected, clearLabel, onSelect }) => {
+  const render = (className: string) => onSelect
+    ? <button type="button" className={cn(className, clearLabel && 'inline-flex items-center gap-1.5')}
+        aria-label={clearLabel} aria-pressed={selected} onClick={event => onSelect(tag, event.currentTarget)}>
+        {tag}
+        {clearLabel && <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="m2.5 2.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>}
+      </button>
+    : <span className={className}>{tag}</span>;
   // For non-all profiles: uniform style
   if (profile !== 'all') {
-    return (
-      <span className={cn('px-2 py-1 text-xs rounded-md', 'bg-secondary text-text-primary print:bg-white print:text-black print:border border-zinc-900')}>
-        {tag}
-      </span>
-    );
+    return render(cn('px-2 py-1 text-xs rounded-md', 'bg-secondary text-text-primary print:bg-white print:text-black print:border border-zinc-900'));
   }
 
   // === 'all' profile: colored by group ===
@@ -48,7 +56,7 @@ const Tag: React.FC<TagProps> = ({ tag, profile = 'all' }) => {
   else if (isTools) { bgClass = 'bg-slate-500'; colorClass = 'text-white'; }
   else if (isUxVisual) { bgClass = 'bg-yellow-400'; colorClass = 'text-black'; }
   
-  return <span className={cn('px-2 py-1 text-xs rounded-md', bgClass, colorClass)}>{tag}</span>;
+  return render(cn('px-2 py-1 text-xs rounded-md', bgClass, colorClass));
 };
 
 export default Tag;

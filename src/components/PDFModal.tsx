@@ -28,6 +28,7 @@ interface PDFModalProps {
  */
 export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const baseSlash = base.endsWith('/') ? base : `${base}/`;
   const pdfUrl = `${baseSlash}pdf/${lang}/${profile}/`;
@@ -52,12 +53,12 @@ export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('keydown', onKey);
+    const dialog = dialogRef.current;
+    dialog?.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
+      dialog?.close();
       document.body.style.overflow = prev;
     };
   }, [open]);
@@ -69,15 +70,18 @@ export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
     : { title: downloadName, download: 'Download PDF', close: 'Close' };
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="cv-pdf-modal"
-      role="dialog"
-      aria-modal="true"
-      onClick={() => setOpen(false)}
+      aria-labelledby="cv-pdf-title"
+      onClose={() => setOpen(false)}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialogRef.current?.close();
+      }}
     >
-      <div className="cv-pdf-modal__panel" onClick={(e) => e.stopPropagation()}>
+      <div className="cv-pdf-modal__panel">
         <div className="cv-pdf-modal__bar">
-          <div className="cv-pdf-modal__title">{labels.title}</div>
+          <div id="cv-pdf-title" className="cv-pdf-modal__title">{labels.title}</div>
           <div className="cv-pdf-modal__bar-actions">
             {/* Download — desktop shows label, mobile collapses to icon-only.
                 aria-label keeps the action discoverable to assistive tech. */}
@@ -99,7 +103,7 @@ export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
             <button
               type="button"
               className="cv-pdf-btn cv-pdf-btn--ghost cv-pdf-btn--icon-mobile"
-              onClick={() => setOpen(false)}
+              onClick={() => dialogRef.current?.close()}
               aria-label={labels.close}
               title={labels.close}
             >
@@ -123,6 +127,6 @@ export default function PDFModal({ lang, profile, base = '/' }: PDFModalProps) {
           />
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from '../i18n/useTranslation';
 import { MarkdownText } from '../utils/markdown';
 import Reveal from './Reveal';
+import SectionHeading from './SectionHeading';
 import type { ComposedAchievement } from '../lib/types';
 
 export interface AchievementsProps {
@@ -20,8 +21,8 @@ export default function Achievements({ awards, teaching, nested = false }: Achie
 
   return (
     <>
-      <Reveal as={asTag} className={wrapperClass} disabled={nested}>
-        <HeadingTag className={headingClass}>{t.sections.awards}</HeadingTag>
+      <Reveal id="cv-awards" as={asTag} className={wrapperClass} disabled={nested}>
+        {nested ? <HeadingTag className={headingClass}>{t.sections.awards}</HeadingTag> : <SectionHeading title={t.sections.awards} />}
         <ul className="list-disc">
           {awards.map((achievement, index) => (
             <li key={index}>
@@ -35,8 +36,8 @@ export default function Achievements({ awards, teaching, nested = false }: Achie
           ))}
         </ul>
       </Reveal>
-      <Reveal as={asTag} className={teachingWrapperClass} disabled={nested} index={1}>
-        <HeadingTag className={headingClass}>{t.sections.teaching}</HeadingTag>
+      <Reveal id="cv-teaching" as={asTag} className={teachingWrapperClass} disabled={nested}>
+        {nested ? <HeadingTag className={headingClass}>{t.sections.teaching}</HeadingTag> : <SectionHeading title={t.sections.teaching} />}
         <ul className="list-disc">
           {teaching.map((achievement, index) => (
             <li key={index}>

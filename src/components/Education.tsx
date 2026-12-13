@@ -8,11 +8,12 @@ import { withBasePath } from '../lib/utils';
 export interface EducationProps {
   education: ComposedEducation[];
   profile: ProfileType;
-  nested?: boolean;
+  selectedTags: string[];
+  onSelect: (tag: string, button: HTMLButtonElement) => void;
 }
 
-export default function Education({ education, profile, nested = false }: EducationProps) {
-  const { t } = useTranslation();
+export default function Education({ education, profile, selectedTags, onSelect }: EducationProps) {
+  const { t, currentLang } = useTranslation();
 
   // Format date range using date objects - only show years for education
   const getFormattedDateRange = (startDate: Date, endDate: Date): string => {
@@ -24,16 +25,16 @@ export default function Education({ education, profile, nested = false }: Educat
     return `${startYear} — ${endYear}`;
   };
 
-  const wrapperClass = nested ? '' : 'cv-section';
-  const HeadingTag = nested ? 'h3' : 'h2';
-  const headingClass = nested ? 'subsection-title' : 'section-title';
-
   return (
-    <Reveal as={nested ? 'div' : 'section'} className={wrapperClass} disabled={nested}>
-      <HeadingTag className={headingClass}>{t.sections.education}</HeadingTag>
-      <div className="cv-stack">
-        {education.map((edu, index) => (
-          <article key={index} className="cv-exp cv-exp--edu print:break-inside-avoid">
+    <>
+      <div id="cv-education" data-filter-empty={!education.length || undefined}>
+        <h2 className="section-title">{t.sections.education}</h2>
+        {!education.length && <p>{currentLang === 'ru' ? 'Образование скрыто фильтром навыков.' : 'Education is hidden by the skills filter.'}</p>}
+      </div>
+        {education.map(edu => {
+          const displayTags = [...edu.technologies, ...selectedTags.filter(tag => edu.hiddenTechnologies.includes(tag))];
+          return (
+          <Reveal as="article" readingBlock key={edu.id} id={edu.id} className="cv-exp cv-exp--edu print:break-inside-avoid">
             <div className="cv-exp__head">
               <img
                 src={withBasePath(edu.icon || '')}
@@ -71,16 +72,16 @@ export default function Education({ education, profile, nested = false }: Educat
                 ))}
               </ul>
             )}
-            {edu.technologies && edu.technologies.length > 0 && (
+            {displayTags.length > 0 && (
               <div className="cv-exp__tags">
-                {edu.technologies.map((tech, idx) => (
-                  <Tag key={idx} tag={tech} profile={profile} />
+                {displayTags.map((tech, idx) => (
+                  <Tag key={idx} tag={tech} profile={profile} selected={selectedTags.includes(tech)} onSelect={onSelect} />
                 ))}
               </div>
             )}
-          </article>
-        ))}
-      </div>
-    </Reveal>
+          </Reveal>
+          );
+        })}
+    </>
   );
 }

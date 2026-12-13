@@ -1,14 +1,20 @@
 import { useTranslation } from '../i18n/useTranslation';
-import { MarkdownText } from '../utils/markdown';
-import type { ComposedExperience, ProfileType } from '../lib/types';
+import { MarkdownText, parseMarkdown } from '../utils/markdown';
+import type { ComposedEducation, ComposedExperience, ProfileType } from '../lib/types';
 import Tag from './Tag/Tag';
+import Education from './Education';
 import Reveal from './Reveal';
+import SectionHeading from './SectionHeading';
+import useExperienceCentering from './useExperienceCentering';
 import { withBasePath } from '../lib/utils';
 import { TAGS_PRIORITY } from '@/data/tags';
 
 
 interface ExperienceProps {
+  filters: string[];
+  selectTag: (tag: string, button: HTMLButtonElement) => void;
   experiences: ComposedExperience[];
+  education: ComposedEducation[];
   profile: ProfileType;
 }
 
@@ -71,8 +77,11 @@ function monthsBetween(startDate: Date, endDate: Date | null): number {
   return Math.max(1, Math.round(diffDays / 30.44)); // average month length; min 1 to avoid "0 мес"
 }
 
-export default function Experience({ experiences, profile }: ExperienceProps) {
+export default function Experience({ experiences, education, profile, filters, selectTag }: ExperienceProps) {
   const { t, currentLang } = useTranslation();
+  const matches = (item: { technologies: string[]; hiddenTechnologies?: string[] }) =>
+    filters.every(tag => item.technologies.includes(tag) || item.hiddenTechnologies?.includes(tag));
+  const stackRef = useExperienceCentering();
 
   // Format date range using date objects
   const getFormattedDateRange = (startDate: Date, endDate: Date | null): string => {
@@ -120,6 +129,9 @@ export default function Experience({ experiences, profile }: ExperienceProps) {
 
   const totalExperienceMonths = calculateTotalExperience();
   const totalExperienceText = formatDuration(totalExperienceMonths, currentLang);
+  const axisMonth = new Intl.DateTimeFormat(currentLang === 'ru' ? 'ru-RU' : 'en-GB', { month: 'short' });
+  const axisDate = (date: Date) =>
+    `${axisMonth.format(date).replace(/\.$/, '')} ${String(date.getFullYear()).slice(-2)}`;
 
   const compareByPriority = (a: string, b: string) => {
     const ai = TAGS_PRIORITY.indexOf(a);
@@ -131,14 +143,42 @@ export default function Experience({ experiences, profile }: ExperienceProps) {
   };
 
   return (
-    <section className="cv-section">
-      <Reveal as="div" className="mb-4 print:mb-1 flex items-baseline">
-        <h2 className="section-title !mb-0">{t.sections.experience}</h2>
-        <span className="section-meta">{totalExperienceText}</span>
-      </Reveal>
-      <div className="cv-stack">
-        {experiences.map((exp, index) => (
-          <Reveal as="article" key={index} className="cv-exp print:break-inside-avoid" index={index}>
+    <section id="cv-experience" tabIndex={-1} className="cv-section">
+      <SectionHeading title={t.sections.experience} meta={totalExperienceText}
+        filtered={filters.length > 0}
+        filterControl={filters.length > 0 && filters.map(filter => <Tag key={filter} tag={filter} profile={profile} onSelect={selectTag}
+          clearLabel={currentLang === 'ru' ? `Сбросить фильтр ${filter}` : `Clear filter ${filter}`} />)}
+        pickerLabel={`${t.sections.experience} / ${t.sections.education}`} stops={[...experiences.map(exp => ({
+        disabled: !matches(exp),
+        company: parseMarkdown(exp.company).map(node => node.content).join(''),
+        role: parseMarkdown(exp.title).map(node => node.content).join(''),
+        period: getFormattedDateRange(exp.dateStart, exp.dateEnd),
+        from: axisDate(exp.dateStart),
+        until: exp.dateEnd ? axisDate(exp.dateEnd) : (currentLang === 'ru' ? 'Сейчас' : 'Present'),
+        startTime: exp.dateStart.getTime(),
+        endTime: (exp.dateEnd ?? new Date()).getTime(),
+        months: monthsBetween(exp.dateStart, exp.dateEnd),
+        icon: exp.icon ? withBasePath(exp.icon) : undefined,
+      })), ...education.map((edu, index) => ({
+        startsGroup: index === 0 && experiences.length > 0,
+        disabled: !matches(edu),
+        company: parseMarkdown(edu.institution).map(node => node.content).join(''),
+        role: edu.degree,
+        period: getFormattedDateRange(edu.dateStart, edu.dateEnd),
+        from: axisDate(edu.dateStart),
+        until: axisDate(edu.dateEnd),
+        startTime: edu.dateStart.getTime(),
+        endTime: edu.dateEnd.getTime(),
+        months: monthsBetween(edu.dateStart, edu.dateEnd),
+        icon: edu.icon ? withBasePath(edu.icon) : undefined,
+      }))]} />
+      <div ref={stackRef} className="cv-stack cv-experience-stack">
+        {experiences.map(exp => {
+          if (!matches(exp)) return null;
+          const visibleTags = profile === 'all' ? [...exp.technologies].sort(compareByPriority) : exp.technologies;
+          const displayTags = [...visibleTags, ...filters.filter(tag => exp.hiddenTechnologies.includes(tag))];
+          return (
+          <Reveal as="article" key={exp.id} id={exp.id} className="cv-exp print:break-inside-avoid" readingBlock>
             <div className="cv-exp__head">
               <img
                 src={withBasePath(exp.icon || '')}
@@ -185,15 +225,18 @@ export default function Experience({ experiences, profile }: ExperienceProps) {
                 </ul>
               </div>
             ))}
-            {exp.technologies && exp.technologies.length > 0 && (
+            {displayTags.length > 0 && (
               <div className="cv-exp__tags">
-                {profile === 'all'
-                  ? [...exp.technologies].sort(compareByPriority).map((tech, idx) => <Tag key={idx} tag={tech} profile={profile} />)
-                  : [...exp.technologies].map((tech, idx) => <Tag key={idx} tag={tech} profile={profile} />)}
+                {displayTags.map(tech => <Tag key={tech} tag={tech} profile={profile} selected={filters.includes(tech)} onSelect={selectTag} />)}
               </div>
             )}
           </Reveal>
-        ))}
+          );
+        })}
+        {filters.length > 0 && !experiences.some(matches) && !education.some(matches) && (
+          <p role="status">{currentLang === 'ru' ? 'В резюме пока нет привязки этих навыков к конкретным проектам.' : 'These skills have not yet been linked to specific projects in the CV.'}</p>
+        )}
+        <Education education={education.filter(matches)} profile={profile} selectedTags={filters} onSelect={selectTag} />
       </div>
     </section>
   );

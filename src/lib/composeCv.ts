@@ -15,6 +15,7 @@ import type {
 	ComposedAchievement,
 } from './types';
 import {
+	PROFILES,
 	isTranslatedText,
 	isTranslatedArray,
 	isProfiledText,
@@ -157,6 +158,13 @@ export function getTechnologies(
 	return [];
 }
 
+function composeTechnologyTags(value: string[] | ProfiledTechnologies | undefined, profile: ProfileType, extra: string[] = []) {
+	const technologies = getTechnologies(value, profile);
+	const all = new Set([...PROFILES.flatMap(p => getTechnologies(value, p)), ...extra]);
+	return { technologies, hiddenTechnologies: [...all].filter(tag => !technologies.includes(tag)) };
+}
+
+
 // === Main Composer ===
 
 export function composeCv(profile: ProfileType, lang: LangType): ComposedCV {
@@ -180,6 +188,7 @@ export function composeCv(profile: ProfileType, lang: LangType): ComposedCV {
 	const composedExperiences: ComposedExperience[] = experiences.map(exp => {
 		const sections = composeSections(exp.description, profile, lang);
 		return {
+			id: exp.id,
 			title: getProfiledText(exp.title, profile, lang),
 			icon: exp.icon,
 			company: getText(exp.company, lang),
@@ -189,12 +198,13 @@ export function composeCv(profile: ProfileType, lang: LangType): ComposedCV {
 			intro: exp.intro ? getProfiledText(exp.intro, profile, lang) : undefined,
 			sections,
 			description: sections.flatMap(s => s.items),
-			technologies: getTechnologies(exp.technologies, profile),
+			...composeTechnologyTags(exp.technologies, profile, exp.filterTags),
 		};
 	});
 
 	// === Education ===
 	const composedEducation: ComposedEducation[] = education.map(edu => ({
+		id: edu.id,
 		icon: edu.icon,
 		degree: getText(edu.degree, lang),
 		specialization: edu.specialization ? getText(edu.specialization, lang) : undefined,
@@ -203,7 +213,7 @@ export function composeCv(profile: ProfileType, lang: LangType): ComposedCV {
 		dateEnd: edu.date_end,
 		highlights: getBullets(edu.highlights, profile, lang),
 		projects: edu.projects ? getBullets(edu.projects, profile, lang) : undefined,
-		technologies: getTechnologies(edu.technologies, profile),
+		...composeTechnologyTags(edu.technologies, profile),
 	}));
 
 	// === Awards ===

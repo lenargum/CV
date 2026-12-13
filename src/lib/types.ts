@@ -100,6 +100,7 @@ export interface ComposedSection {
 }
 
 export interface ComposedExperience {
+	id: string;
 	title: string;
 	icon?: string;
 	company: string;
@@ -111,9 +112,11 @@ export interface ComposedExperience {
 	/** Flat union of all section items — kept for pdf/og/copy back-compat */
 	description: string[];
 	technologies: string[];
+	hiddenTechnologies: string[];
 }
 
 export interface ComposedEducation {
+	id: string;
 	icon?: string;
 	degree: string;
 	specialization?: string;
@@ -123,6 +126,7 @@ export interface ComposedEducation {
 	highlights: string[];
 	projects?: string[];
 	technologies: string[];
+	hiddenTechnologies: string[];
 }
 
 export interface ComposedAchievement {

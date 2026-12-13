@@ -11,6 +11,7 @@ export const EXPERIENCE_CATEGORIES: Record<ExperienceCategory, TranslatedText> =
 };
 
 export interface ExperienceItem {
+	id: string;
 	title: string | TranslatedText | ProfiledText;
 	icon?: string;
 	company: string | TranslatedText;
@@ -20,6 +21,8 @@ export interface ExperienceItem {
 	intro?: TranslatedText | ProfiledText;
 	description?: ExperienceSection[];
 	technologies?: string[] | ProfiledTechnologies;
+	/** Additional tags supported by the project description, visible only when selected. */
+	filterTags?: string[];
 }
 
 export const experiences: ExperienceItem[] = [
@@ -36,6 +39,7 @@ export const experiences: ExperienceItem[] = [
 				},
 			},
 		},
+		id: 'experience-meridian-ai-fund',
 		icon: '/CV/icons/meridian.svg',
 		company: 'Meridian AI Fund',
 		location: {
@@ -205,6 +209,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["SQL", "HTML", "CSS", "JavaScript", "SCSS", "Node.js", "Git", "REST API", "MongoDB", "NoSQL", "Message Queues", "Cursor", "Claude"],
 		technologies: {
 			base: [
 				"React", "TypeScript", "Fastify", "Prisma",
@@ -230,6 +235,7 @@ export const experiences: ExperienceItem[] = [
 			en: "Senior Frontend Engineer",
 			ru: "Senior Frontend Engineer",
 		},
+		id: 'experience-cobalt-lab',
 		icon: '/CV/icons/cobalt.png',
 		company: '[Cobalt Lab](https://cobaltlab.tech/)',
 		location: {
@@ -289,6 +295,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["HTML", "CSS", "JavaScript", "SCSS", "State Management", "Git", "REST API", "Cursor", "Claude"],
 		technologies: {
 			base: [
 				"Vue", "TypeScript", "Pinia",
@@ -333,6 +340,7 @@ export const experiences: ExperienceItem[] = [
 				},
 			}
 		},
+		id: 'experience-freelance',
 		icon: '/CV/icons/freelance_white.png',
 		company: {
 			en: 'Freelance',
@@ -402,6 +410,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["Telegram Mini Apps (TMA)", "SPA", "SQL", "HTML", "CSS", "JavaScript", "SCSS", "State Management", "Microservices", "NoSQL", "Git", "REST API", "MongoDB", "Message Queues", "Cursor", "Claude"],
 		technologies: {
 			base: [
 				"React", "Next.js", "TypeScript", "Tailwind",
@@ -428,6 +437,7 @@ export const experiences: ExperienceItem[] = [
 			en: "Senior Frontend Engineer",
 			ru: "Senior Frontend Engineer",
 		},
+		id: 'experience-orbit-portal',
 		icon: '/CV/icons/portal.jpg',
 		company: {
 			en: 'Orbit — [Portal](https://t.me/orbit_portal_bot)',
@@ -505,6 +515,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["Motion & Interaction Design", "HTML", "CSS", "JavaScript", "SCSS", "State Management", "Flux", "Themability & Runtime Theming", "Git", "REST API", "Cursor"],
 		technologies: {
 			base: [
 				"React", "TypeScript", "Redux", "Zustand",
@@ -532,6 +543,7 @@ export const experiences: ExperienceItem[] = [
 			en: "Senior Frontend Engineer",
 			ru: "Senior Frontend Engineer",
 		},
+		id: 'experience-smartua',
 		icon: '/CV/icons/smartua.svg',
 		company: "Incymo — [SmartUA](https://incymo.ai/smartua/)",
 		location: {
@@ -579,6 +591,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["HTML", "CSS", "JavaScript", "SCSS", "State Management", "UI/UX", "Git", "REST API"],
 		technologies: {
 			base: [
 				"Vue", "TypeScript", "Pinia", "Vuetify",
@@ -604,6 +617,7 @@ export const experiences: ExperienceItem[] = [
 			en: "Frontend Engineer",
 			ru: "Frontend Engineer",
 		},
+		id: 'experience-icons8',
 		icon: '/CV/icons/icons8.svg',
 		company: "Icons8 LLC — [Icons](https://icons8.com/icons)",
 		location: {
@@ -649,6 +663,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["Design Systems", "HTML", "CSS", "JavaScript", "SCSS", "State Management", "Flux", "Atomic Design", "UI/UX", "Git", "REST API", "Microfrontends"],
 		technologies: {
 			base: [
 				"Vue", "Nuxt", "Vuex", "Paper.js", "SVG",
@@ -676,6 +691,7 @@ export const experiences: ExperienceItem[] = [
 			en: "Frontend Engineer",
 			ru: "Frontend Engineer",
 		},
+		id: 'experience-mkskom',
 		icon: '/CV/icons/mkskom.svg',
 		company: "[MKSKOM LLC](https://mkskom.ru/)",
 		location: {
@@ -708,6 +724,7 @@ export const experiences: ExperienceItem[] = [
 				],
 			},
 		],
+		filterTags: ["SPA", "Responsive & Fluid Layout Systems", "HTML", "CSS", "JavaScript", "SCSS", "Git", "REST API"],
 		technologies: {
 			base: [
 				"Vue", "SCSS",
@@ -715,7 +732,7 @@ export const experiences: ExperienceItem[] = [
 			],
 			byProfile: {
 				react: [
-					"Javascript", "SCSS",
+					"JavaScript", "SCSS",
 					"Modular Frontend"
 				],
 			}

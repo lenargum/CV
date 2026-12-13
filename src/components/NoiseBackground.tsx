@@ -34,11 +34,6 @@ const NoiseBackground: React.FC<NoiseBackgroundProps> = ({ loopSeconds, loopTrav
     const currentScrollOffset = useRef(0);
     const [isReady, setIsReady] = useState(false);
 
-    // Ease-out function (cubic-bezier equivalent of ease-out)
-    const easeOut = (t: number): number => {
-        return 1 - Math.pow(1 - t, 3);
-    };
-
     // Parse RGB strings directly using regex
     const parseRgb = (rgbStr: string) => {
         const matches = rgbStr.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/);
@@ -71,9 +66,11 @@ const NoiseBackground: React.FC<NoiseBackgroundProps> = ({ loopSeconds, loopTrav
 
         // Parallax configuration
         const parallaxIntensity = 0.1;
-        const scrollParallaxIntensity = 0.1;
+        const scrollParallaxIntensity = 0.07;
         const lerpFactor = 0.08;
-        const scrollEaseFactor = 0.2;
+        const scrollResponse = 3.8; // Critically damped spring, in inverse seconds.
+        let scrollVelocity = 0;
+        let previousFrame: number | undefined;
         // Phones render the fragment shader over every backing-store pixel, and
         // at DPR 3 that's desktop-monitor pixel counts on a fraction of the GPU.
         // The noise field is low-frequency (blobs, soft gaussian cuts), so a
@@ -474,15 +471,19 @@ void main(){
             targetScrollOffset.current = window.scrollY * scrollParallaxIntensity;
         };
 
-        const draw = () => {
+        const draw = (frameTime: number) => {
             // Easing offsets
             currentOffset.current.x += (targetOffset.current.x - currentOffset.current.x) * lerpFactor;
             currentOffset.current.y += (targetOffset.current.y - currentOffset.current.y) * lerpFactor;
 
-            const scrollDiff = targetScrollOffset.current - currentScrollOffset.current;
-            const easedStep = scrollDiff * scrollEaseFactor;
-            const easedProgress = easeOut(Math.min(Math.abs(easedStep) / Math.abs(scrollDiff || 1), 1));
-            currentScrollOffset.current += scrollDiff * easedProgress * scrollEaseFactor;
+            // After a stalled frame, ease back into motion instead of jumping to catch up.
+            const dt = Math.min(frameTime - (previousFrame ?? frameTime), 50) / 1000;
+            previousFrame = frameTime;
+            const distance = currentScrollOffset.current - targetScrollOffset.current;
+            const impulse = scrollVelocity + scrollResponse * distance;
+            const decay = Math.exp(-scrollResponse * dt);
+            currentScrollOffset.current = targetScrollOffset.current + (distance + impulse * dt) * decay;
+            scrollVelocity = (scrollVelocity - scrollResponse * impulse * dt) * decay;
 
             gl.clear(gl.COLOR_BUFFER_BIT);
             gl.useProgram(prog);
@@ -583,6 +584,7 @@ void main(){
             if (document.hidden) {
                 if (animationFrame) cancelAnimationFrame(animationFrame);
             } else {
+                previousFrame = undefined;
                 animationFrame = requestAnimationFrame(draw);
             }
         };
@@ -598,6 +600,8 @@ void main(){
         window.addEventListener('touchmove', onTouch, { passive: true });
         window.addEventListener('touchend', onTouchEnd, { passive: true });
         window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+        handleScroll();
+        currentScrollOffset.current = targetScrollOffset.current;
         window.addEventListener('scroll', handleScroll, { passive: true });
         document.addEventListener('visibilitychange', handleVisibility);
         const ric: any = (window as any).requestIdleCallback;

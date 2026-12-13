@@ -32,15 +32,17 @@ export function LangSwitcher({ profile = 'all', currentLang: currentLangProp }: 
   const ctx = useTranslation();
   const currentLang: LangType = currentLangProp ?? ctx.currentLang;
   return (
-    <div className="cv-lang">
+    <div className="cv-lang" role="group" aria-label={currentLang === 'ru' ? 'Язык' : 'Language'}>
       <a
         href={buildPath('en', profile)}
+        aria-current={currentLang === 'en' ? 'page' : undefined}
         className={`cv-lang__btn custom-link ${currentLang === 'en' ? 'is-active' : ''}`}
       >
         EN
       </a>
       <a
         href={buildPath('ru', profile)}
+        aria-current={currentLang === 'ru' ? 'page' : undefined}
         className={`cv-lang__btn custom-link ${currentLang === 'ru' ? 'is-active' : ''}`}
       >
         РУС
@@ -49,32 +51,26 @@ export function LangSwitcher({ profile = 'all', currentLang: currentLangProp }: 
   );
 }
 
-/**
- * ProfileSwitcher — All / React / Vue / Fullstack pill.
- * Renders inline inside Header (only meaningful on the 'all' profile;
- * focused profiles intentionally hide it to keep the version's surface clean).
- */
-export function ProfileSwitcher({ activeProfile = 'all', currentLang: currentLangProp }: SwitcherProps) {
+export function ProfileSwitcher({ activeProfile = 'all', currentLang: currentLangProp, showAll = false }: SwitcherProps & { showAll?: boolean }) {
   const ctx = useTranslation();
   const currentLang: LangType = currentLangProp ?? ctx.currentLang;
-  const profiles: ProfileType[] = ['all', 'react', 'vue', 'fullstack'];
-  const labels: Record<LangType, Record<ProfileType, string>> = {
-    en: { all: 'All', react: 'React', vue: 'Vue', fullstack: 'Fullstack' },
-    ru: { all: 'Всё', react: 'React', vue: 'Vue', fullstack: 'Fullstack' },
-  };
-  const lbl = labels[currentLang];
+  const profiles: ProfileType[] = showAll ? ['all', 'react', 'vue', 'fullstack'] : ['react', 'vue', 'fullstack'];
+  const labels = { all: currentLang === 'ru' ? 'Всё' : 'All', react: 'React', vue: 'Vue', fullstack: 'Fullstack' };
   return (
-    <div className="cv-profile-inline">
+    <div className="cv-profile-inline" role="group" aria-label={currentLang === 'ru' ? 'Профиль' : 'Profile'}>
       {profiles.map((p) => {
         const isActive = activeProfile === p;
         return (
           <a
             key={p}
-            href={isActive ? undefined : buildPath(currentLang, p)}
+            href={buildPath(currentLang, isActive && !showAll ? 'all' : p)}
             className={`cv-profile-inline__btn custom-link ${isActive ? 'is-active' : ''}`}
-            aria-pressed={isActive}
+            aria-current={isActive && showAll ? 'page' : undefined}
+            aria-label={isActive && !showAll ? (currentLang === 'ru'
+              ? `${labels[p]} выбран. Показать полное резюме`
+              : `${labels[p]} selected. Show full CV`) : undefined}
           >
-            {lbl[p]}
+            {labels[p]}
           </a>
         );
       })}
