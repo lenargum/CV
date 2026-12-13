@@ -31,6 +31,9 @@ jobs:
         run: pnpm install
         
       - name: Build
+        env:
+          PUBLIC_UMAMI_SCRIPT_URL: ${{ vars.PUBLIC_UMAMI_SCRIPT_URL }}
+          PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
         run: pnpm build
         
       - name: Upload artifact

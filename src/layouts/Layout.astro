@@ -101,6 +101,11 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
         canvas, lava button, burger and overlay are persisted across swaps
         so the WebGL context, animation state, and any open menu survive. */}
     <ClientRouter />
+    {import.meta.env.PROD && import.meta.env.PUBLIC_UMAMI_SCRIPT_URL && import.meta.env.PUBLIC_UMAMI_WEBSITE_ID && (
+      <script is:inline defer src={import.meta.env.PUBLIC_UMAMI_SCRIPT_URL}
+        data-website-id={import.meta.env.PUBLIC_UMAMI_WEBSITE_ID}
+        data-domains="lenargum.me,www.lenargum.me" data-exclude-hash="true" />
+    )}
   </head>
   <body class="flex justify-center bg-secondary" style="min-height: 100dvh">
     {/* Persist the noise WebGL canvas so it doesn't reinit between page nav
