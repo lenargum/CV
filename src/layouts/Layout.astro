@@ -233,7 +233,7 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
     {!isCopyTool && (
       <PDFModal lang={lang} profile={profile} base={import.meta.env.BASE_URL} client:load />
     )}
-    <span id="cv-cursor" aria-hidden="true"></span>
+    <span id="cv-cursor" aria-hidden="true" transition:persist="cv-cursor"></span>
   </body>
 </html>
 
@@ -442,6 +442,7 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
   document.addEventListener("astro:before-swap", (e) => {
     const carry = ["lava-mode"];
     const newDoc = (e as any).newDocument as Document;
+    newDoc.body.toggleAttribute('data-mouse-visible', desktopPointer.matches && document.body.hasAttribute('data-mouse-visible'));
     carry.forEach(c => {
       if (document.body.classList.contains(c)) {
         newDoc.body.classList.add(c);
