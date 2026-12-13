@@ -59,7 +59,7 @@ function MapPreview({ map, page, mode }: { map: Heatmap; page: string; mode: str
   </>;
 }
 
-export default function CvAnalytics() {
+function SummaryReport() {
   const [token,setToken] = useState('');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
@@ -130,4 +130,36 @@ export default function CvAnalytics() {
     </>}
     {error && <p role="alert" className="error">{error}</p>}
   </main>;
+}
+
+export default function CvAnalytics() {
+  const [view, setView] = useState<'loading' | 'umami' | 'summary'>('loading');
+  const origin = 'https://anal.lenargum.me';
+  const website = '05cf87a7-1cf6-44fc-8d53-5cedcff4a286';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 2500);
+    let mounted = true;
+    async function checkReport() {
+      try {
+        const response = await fetch(origin + '/.well-known/cv-umami', {
+          credentials: 'omit', signal: controller.signal,
+        });
+        const ready = response.ok && (await response.json()).website === website;
+        if (mounted) setView(ready ? 'umami' : 'summary');
+      } catch {
+        if (mounted) setView('summary');
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    checkReport();
+    return () => { mounted = false; clearTimeout(timeout); controller.abort(); };
+  }, []);
+
+  if (view === 'loading') return <main><p role="status">Загрузка аналитики…</p></main>;
+  if (view === 'summary') return <SummaryReport />;
+  return <iframe className="umami-dashboard" title="Umami — статистика CV"
+    src={origin + '/websites/' + website} referrerPolicy="no-referrer" />;
 }
