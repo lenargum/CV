@@ -94,9 +94,19 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
         so the WebGL context, animation state, and any open menu survive. */}
     <ClientRouter />
     {import.meta.env.PROD && import.meta.env.PUBLIC_UMAMI_SCRIPT_URL && import.meta.env.PUBLIC_UMAMI_WEBSITE_ID && (
-      <script is:inline defer src={import.meta.env.PUBLIC_UMAMI_SCRIPT_URL}
-        data-website-id={import.meta.env.PUBLIC_UMAMI_WEBSITE_ID}
-        data-domains="lenargum.me,www.lenargum.me" data-exclude-hash="true" />
+      <script is:inline define:vars={{ trackerUrl: import.meta.env.PUBLIC_UMAMI_SCRIPT_URL, websiteId: import.meta.env.PUBLIC_UMAMI_WEBSITE_ID }}>
+        if (window.self === window.top && ['lenargum.me', 'www.lenargum.me'].includes(location.hostname) && !window.cvAnalyticsLoaded) {
+          window.cvAnalyticsLoaded = true;
+          for (const url of [trackerUrl, new URL('recorder.js', trackerUrl).href]) {
+            const script = document.createElement('script');
+            script.async = false;
+            script.src = url;
+            script.dataset.websiteId = websiteId;
+            script.dataset.excludeHash = 'true';
+            document.head.appendChild(script);
+          }
+        }
+      </script>
     )}
   </head>
   <body data-cv-page class="flex justify-center bg-secondary" style="min-height: 100dvh">

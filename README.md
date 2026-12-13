@@ -21,6 +21,18 @@ Personal CV/resume site built with Astro + React. Animated WebGL noise field, mu
 - **Lava-mode screensaver** — toggle hides the card so the noise field takes the whole viewport. Tap the hamburger to exit (taps on the noise itself drive the cursor-trail animation, not the dismiss).
 - **Design tokens** — colours, type scale, radii, spacing in `src/design-system/tokens.css`. Reused across web + PDF + OG.
 
+## UTM для ссылок на CV
+
+Для отклика через Telegram добавь к ссылке источник, канал и кампанию:
+
+```text
+https://lenargum.me/ru/react/?utm_source=telegram&utm_medium=messenger&utm_campaign=frontend_jobs
+```
+
+Используй одинаковые значения в нижнем регистре. Чтобы различать варианты ссылки, добавь `utm_content` (например, `profile` или `message`). Для поисковых ключевых слов используй `utm_term`. Если в URL уже есть `?`, дописывай метки через `&`, перед якорем `#`.
+
+В [аналитике CV](https://lenargum.me/anal/) выбери период, UTM-параметр и значение. Фильтр применяется к сводке, просмотрам и карте. Для сравнения мобильного и десктопного поведения выбери страницу и ширину экрана на карте.
+
 ## 🛠️ Tech stack
 
 - **[Astro 5](https://astro.build/)** — static site generation, route-per-profile via `getStaticPaths`

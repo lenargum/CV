@@ -1,5 +1,5 @@
----
-const report = 'https://www.scadi-capital.com/cv-anal';
+﻿---
+import CvAnalytics from '../../components/CvAnalytics';
 ---
 <!doctype html>
 <html lang="ru">
@@ -8,8 +8,31 @@ const report = 'https://www.scadi-capital.com/cv-anal';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer" />
-    <meta http-equiv="refresh" content={`0;url=${report}`} />
-    <title>????????? CV</title>
+    <title>Аналитика CV</title>
   </head>
-  <body><a href={report}>??????? ????????? CV</a></body>
+  <body><CvAnalytics client:load /></body>
 </html>
+<style is:global>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #eee; background: #101113; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1040px; margin: auto; padding: clamp(16px,4vw,48px); }
+  header, .controls, form, .numbers { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+  header { align-items: center; justify-content: space-between; }
+  h1, h2 { letter-spacing: -.035em; margin: 0; }
+  h1 { font-size: clamp(24px, 5vw, 36px); }
+  h2 { font-size: 20px; margin-bottom: 12px; }
+  section, form { background: #1c1e22; padding: clamp(14px,3vw,24px); border-radius: 16px; margin-top: 16px; }
+  label, .numbers span { display: grid; gap: 4px; color: #b6bac0; font-size: 14px; }
+  input, select, button { font: inherit; max-width: 100%; color: #f3f4f6; background: #2b2e34; border: 1px solid #494d55; border-radius: 8px; padding: 8px 12px; }
+  button { cursor: pointer; } button:hover { background: #393d45; }
+  .numbers { gap: 32px; } .numbers strong { color: white; font-size: 26px; }
+  .controls { margin: 12px 0; } label { max-width: 100%; }
+  .map-scroll { overflow: auto; max-height: 72vh; background: #131416; }
+  .map { position: relative; overflow: hidden; width: 100%; }
+  iframe { position: absolute; transform-origin: top left; border: 0; pointer-events: none; }
+  .point, .band { position: absolute; pointer-events: none; }
+  .point { transform: translate(-50%,-50%); border-radius: 100%; background: radial-gradient(circle,#fff6af,#ff7139 35%,#ff380000 72%); }
+  .band { width: 100%; height: 10%; background: #ff723c; }
+  .error { color: #ffaaa4; }
+</style>
