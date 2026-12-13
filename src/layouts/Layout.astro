@@ -109,7 +109,7 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
       </script>
     )}
   </head>
-  <body data-cv-page class="flex justify-center bg-secondary" style="min-height: 100dvh">
+  <body data-cv-page data-profile={profile} class="flex justify-center bg-secondary" style="min-height: 100dvh">
     {/* Persist the noise WebGL canvas so it doesn't reinit between page nav
         — the simplex shader, cursor trail, and rAF loop stay alive. */}
     <NoiseBackground client:idle transition:persist />
@@ -462,9 +462,19 @@ const ogImageUrl = withBasePath(`og/og-${lang}-${profile}.png?v=5`);
   // === View Transitions wiring ===
   // Carry stateful body classes (lava-mode, menu-open) across page swaps —
   // Astro replaces document.body wholesale so they'd otherwise vanish.
+  // Exclude the outgoing glass surface before the browser captures its first frame.
+  document.addEventListener('astro:before-preparation', event => {
+    const profileLink = event.sourceElement?.closest('.cv-profile-inline a');
+    document.documentElement.toggleAttribute('data-profile-navigation', !!profileLink);
+  });
   document.addEventListener("astro:before-swap", (e) => {
     const carry = ["lava-mode"];
     const { newDocument: newDoc, viewTransition } = e;
+    if (document.documentElement.hasAttribute('data-profile-navigation') ||
+        (newDoc.body.dataset.profile && document.body.dataset.profile !== newDoc.body.dataset.profile)) {
+      // Keep the glass card and its animated backdrop live during profile swaps.
+      viewTransition.skipTransition();
+    }
     viewTransition.finished.then(scheduleCursorAction, scheduleCursorAction);
     newDoc.body.toggleAttribute('data-mouse-visible', desktopPointer.matches && document.body.hasAttribute('data-mouse-visible'));
     carry.forEach(c => {

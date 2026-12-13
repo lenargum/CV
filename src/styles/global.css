@@ -1049,6 +1049,7 @@ body.lava-mode .cv-burger:focus { opacity: 1; }
 .cv-pdf-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font: 500 13px/1 var(--font-sans);
   /* Override anchor defaults — these buttons are <a download> too */
@@ -1073,7 +1074,10 @@ body.lava-mode .cv-burger:focus { opacity: 1; }
 /* Toolbar buttons collapse to icon-only on mobile to save horizontal space
    (filename pill + 2 buttons crammed at 360px screen). Labels stay in DOM
    for screen readers. */
-.cv-pdf-btn__icon { flex-shrink: 0; }
+.cv-pdf-btn__icon { display: block; flex-shrink: 0; }
+@media (min-width: 768px) {
+  .cv-pdf-btn__label { text-box: trim-both cap alphabetic; }
+}
 @media (max-width: 767px) {
   .cv-pdf-btn--icon-mobile {
     width: 36px;
@@ -1132,6 +1136,26 @@ body.lava-mode .cv-burger:focus { opacity: 1; }
 .cv-profile-inline__btn.is-active {
   background: var(--fg-primary);
   color: #000;
+}
+.cv-profile-inline__btn[data-reset] {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.cv-profile-inline__btn[data-reset]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--fg-primary);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .cv-profile-inline__btn[data-reset]:hover::before { transform: scale(.93); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-profile-inline__btn[data-reset]::before { transition: transform 160ms ease-out; }
 }
 .cv-profile-inline__btn.is-active:not([href]) {
   cursor: default;
@@ -1206,6 +1230,17 @@ body.lava-mode .cv-lava:focus { opacity: 1; }
   border-radius: 24px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
   overflow: hidden;
+}
+@media screen {
+  /* The canvas softens the field under this card before the UI is painted. */
+  #cv-content.cv-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .cv-header :is(.cv-lang, .cv-pdf-iconbtn) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 /* Mobile: card spans the full viewport — drop the rounded corners and the
    ambient drop-shadow so it reads as a full-bleed surface, not a floating
@@ -1521,9 +1556,18 @@ body.lava-mode .cv-lava:focus { opacity: 1; }
   }
 }
 
+html[data-profile-navigation],
+html[data-profile-navigation] * {
+  view-transition-name: none !important;
+}
+
 #cv-cursor { display: none; }
 
 @media screen and (min-width: 1025px) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  /* Astro's transition snapshots sit above the body and inherit from html. */
+  html:has(> body[data-mouse-visible]):not(:has(:modal, :popover-open)) {
+    cursor: none;
+  }
   body[data-mouse-visible]:not(:has(:modal, :popover-open)) {
     --cursor-action-size: 19px;
     &, & * { cursor: none !important; }

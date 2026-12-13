@@ -33,20 +33,12 @@ export function LangSwitcher({ profile = 'all', currentLang: currentLangProp }: 
   const currentLang: LangType = currentLangProp ?? ctx.currentLang;
   return (
     <div className="cv-lang" role="group" aria-label={currentLang === 'ru' ? 'Язык' : 'Language'}>
-      <a
-        href={buildPath('en', profile)}
-        aria-current={currentLang === 'en' ? 'page' : undefined}
-        className={`cv-lang__btn custom-link ${currentLang === 'en' ? 'is-active' : ''}`}
-      >
-        EN
-      </a>
-      <a
-        href={buildPath('ru', profile)}
-        aria-current={currentLang === 'ru' ? 'page' : undefined}
-        className={`cv-lang__btn custom-link ${currentLang === 'ru' ? 'is-active' : ''}`}
-      >
-        РУС
-      </a>
+      {(['en', 'ru'] as const).map(lang => {
+        const label = lang === 'en' ? 'EN' : 'РУС';
+        return lang === currentLang
+          ? <span key={lang} aria-current="page" className="cv-lang__btn is-active">{label}</span>
+          : <a key={lang} href={buildPath(lang, profile)} className="cv-lang__btn custom-link">{label}</a>;
+      })}
     </div>
   );
 }
@@ -65,6 +57,7 @@ export function ProfileSwitcher({ activeProfile = 'all', currentLang: currentLan
             key={p}
             href={buildPath(currentLang, isActive && !showAll ? 'all' : p)}
             className={`cv-profile-inline__btn custom-link ${isActive ? 'is-active' : ''}`}
+            data-reset={isActive && !showAll || undefined}
             aria-current={isActive && showAll ? 'page' : undefined}
             aria-label={isActive && !showAll ? (currentLang === 'ru'
               ? `${labels[p]} выбран. Показать полное резюме`

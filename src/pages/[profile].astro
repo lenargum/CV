@@ -34,6 +34,7 @@ const pageTitle = `${cv.personalInfo.name} - ${cv.personalInfo.title}`;
   profile={profile}
 >
   <CVContent
+    transition:persist={`cv-content-${lang}`}
     client:visible
     personalInfo={cv.personalInfo}
     summary={cv.summary}

@@ -246,6 +246,7 @@ export default function ResumeCopyTool({
               return (
                 <button
                   key={l}
+                  disabled={isActive}
                   type="button"
                   role="radio"
                   aria-checked={isActive}

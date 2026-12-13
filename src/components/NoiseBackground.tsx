@@ -133,6 +133,10 @@ uniform vec2  u_resolution;
 uniform float u_time;
 uniform vec3  u_color;
 uniform float u_toScreen;
+uniform vec4 u_cardBounds; // center and half-size in canvas-local CSS pixels
+uniform float u_cardRadius;
+uniform float u_cardOpacity;
+uniform vec3 u_background;
 uniform vec2  u_offset;
 uniform float u_scroll;
 uniform float u_noiseScale;
@@ -243,6 +247,18 @@ void main(){
   }
   v -= 0.45 * clamp(cut, 0.0, 1.5);
 
+  // Soften the lava contour in the canvas itself. Sampling a CSS backdrop
+  // would also involve the independently repainting header controls.
+  float edgeWidth = max(0.0001, length(vec2(dFdx(v), dFdy(v))) * 24.0 / u_toScreen);
+  vec2 q = abs(screenPx - u_cardBounds.xy) - u_cardBounds.zw + u_cardRadius;
+  float cardDistance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_cardRadius;
+  if (u_cardOpacity > 0.0 && cardDistance < 0.0) {
+    float softness = smoothstep(0.0, 1.0, -cardDistance) * u_cardOpacity;
+    float coverage = mix(step(u_threshold, v),
+                         smoothstep(u_threshold - edgeWidth, u_threshold + edgeWidth, v), softness);
+    outColor = vec4(mix(u_background, u_color, coverage), 1.0);
+    return;
+  }
   if (v < u_threshold) { discard; }
   outColor = vec4(u_color, 1.0);
 }`;
@@ -287,6 +303,10 @@ void main(){
         const u_time = gl.getUniformLocation(prog, 'u_time');
         const u_color = gl.getUniformLocation(prog, 'u_color');
         const u_toScreen = gl.getUniformLocation(prog, 'u_toScreen');
+        const cardBounds = gl.getUniformLocation(prog, 'u_cardBounds');
+        const cardRadius = gl.getUniformLocation(prog, 'u_cardRadius');
+        const cardOpacity = gl.getUniformLocation(prog, 'u_cardOpacity');
+        const background = gl.getUniformLocation(prog, 'u_background');
         const u_offset = gl.getUniformLocation(prog, 'u_offset');
         const u_scroll = gl.getUniformLocation(prog, 'u_scroll');
         const u_noiseScale = gl.getUniformLocation(prog, 'u_noiseScale');
@@ -488,6 +508,19 @@ void main(){
             gl.clear(gl.COLOR_BUFFER_BIT);
             gl.useProgram(prog);
             gl.bindVertexArray(vao);
+
+            const card = document.getElementById('cv-content');
+            if (card) {
+                const rect = card.getBoundingClientRect();
+                const style = getComputedStyle(card);
+                gl.uniform4f(cardBounds, rect.left + rect.width / 2,
+                    height * toScreen - rect.top - rect.height / 2, rect.width / 2, rect.height / 2);
+                gl.uniform1f(cardRadius, parseFloat(style.borderTopLeftRadius) || 0);
+                gl.uniform1f(cardOpacity, Number(style.opacity));
+                gl.uniform3f(background, bg.r, bg.g, bg.b);
+            } else {
+                gl.uniform1f(cardOpacity, 0);
+            }
 
             // Uniforms
             gl.uniform2f(u_resolution, width, height);
